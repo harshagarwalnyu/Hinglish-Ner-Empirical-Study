@@ -6,8 +6,8 @@ This project fine-tunes transformer models (like XLM-RoBERTa and mBERT) to perfo
 
 1.  **Clone and Install:**
     ```bash
-    git clone <repo_url>
-    cd <repo_name>
+    git clone github.com/harshagarwalnyu/hinglish-ner-empirical-study
+    cd hinglish-ner-empirical-study
     make install
     ```
 
