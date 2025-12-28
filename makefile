@@ -2,7 +2,7 @@
 # Hinglish NER Project Makefile
 # ==========================
 
-PYTHON := /opt/anaconda3/bin/python
+PYTHON ?= python
 
 
 DATA_DIR := data/processed
@@ -22,7 +22,7 @@ help:
 	@echo "  make install         - Install dependencies"
 	@echo "  make prep            - Preprocess COMI-LINGUA dataset"
 	@echo "  make train           - Fine-tune model"
-	@echo "  make evaluate        - Evaluate test split"
+	@echo "  make predict         - Generate predictions"
 	@echo "  make test            - Run unit tests"
 	@echo "  make clean           - Remove generated artifacts"
 
@@ -31,42 +31,45 @@ install:
 	$(PYTHON) -m pip install -U -r requirements.txt
 
 # 1️⃣ Data preprocessing
- prep:
+prep:
 	$(PYTHON) src/data_prep.py \
-		--input data/raw \
-		--output data/processed \
-		--model xlm-roberta-base \
+		--input $(RAW) \
+		--output $(DATA_DIR) \
+		--model $(MODEL) \
 		--add_script_id true
 
 # 2️⃣ Fine-tuning
 train:
-	$(PYTHON) src/train.py \
+	$(PYTHON) -m src.train_flat_ner \
 		--data_dir $(DATA_DIR) \
-		--model $(MODEL) \
+		--model_name $(MODEL) \
 		--output_dir $(OUTPUT) \
-		--epochs 4 --lr 3e-5 --batch_size 16
+		--num_train_epochs 4 --lr 3e-5 --batch_size 16
 
-# 3️⃣ Evaluation
-evaluate:
-	$(PYTHON) src/evaluate.py \
-		--data_dir $(DATA_DIR) \
-		--checkpoint $(OUTPUT) \
+# 3️⃣ Evaluation / Prediction
+predict:
+	$(PYTHON) -m src.predict_flat_ner \
+		--model_dir $(OUTPUT) \
 		--split test \
-		--metrics_out $(RESULTS)/metrics_test.json \
-		--write_conll $(RESULTS)/test_predictions.conll
+		--out_path preds/test_preds.jsonl
+
+eval-test:
+	$(PYTHON) -m src.eval_flat \
+		--pred_path preds/test_preds.jsonl \
+		--out_dir eval/test-metrics
 
 # 4️⃣ Unit tests
 test:
-	pytest -q
+	$(PYTHON) -m pytest -q
 
 # 5️⃣ Cleanup
 clean:
-	rm -rf $(DATA_DIR) $(OUTPUT) $(RESULTS) __pycache__ */__pycache__
+	rm -rf $(DATA_DIR) $(OUTPUT) $(RESULTS) __pycache__ */__pycache__ preds eval
 
-.PHONY: help install prep train evaluate test clean
+.PHONY: help install prep train predict eval-test test clean
 
 stats:
-	$(PYTHON) scripts/label_stats.py data/processed
+	$(PYTHON) scripts/label_stats.py $(DATA_DIR)
 
 
 print-python:
@@ -78,16 +81,13 @@ print-shell:
 	@echo "SHELL: $(SHELL)"
 
 train-xlmr:
-	python -m src.train_flat_ner --model_name xlm-roberta-base --output_dir outputs/xlmr-flat
+	$(PYTHON) -m src.train_flat_ner --model_name xlm-roberta-base --output_dir outputs/xlmr-flat
 
 train-mbert:
-	python -m src.train_flat_ner --model_name bert-base-multilingual-cased --output_dir outputs/mbert-flat
+	$(PYTHON) -m src.train_flat_ner --model_name bert-base-multilingual-cased --output_dir outputs/mbert-flat
 	
 predict-test:
-	python -m src.predict_flat_ner --model_dir outputs/xlmr-flat --split test --out_path preds/xlmr_flat_test.jsonl
-
-eval-test:
-	python -m scripts.eval_flat --pred_path preds/xlmr_flat_test.jsonl --out_dir eval/xlmr-flat
+	$(PYTHON) -m src.predict_flat_ner --model_dir outputs/xlmr-flat --split test --out_path preds/xlmr_flat_test.jsonl
 
 errors:
-	python -m scripts.error_slices --pred_path preds/xlmr_flat_test.jsonl --top_k 30
+	$(PYTHON) -m src.error_slices --pred_path preds/test_preds.jsonl --top_k 30

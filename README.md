@@ -8,35 +8,34 @@ This project fine-tunes transformer models (like XLM-RoBERTa and mBERT) to perfo
     ```bash
     git clone <repo_url>
     cd <repo_name>
-    pip install -r requirements.txt
+    make install
     ```
 
 2.  **Prepare Data:**
     You need a `data/raw` folder containing your JSONL files (or `train.jsonl`, `dev.jsonl`, `test.jsonl`).
     ```bash
     # Preprocess raw data into Hugging Face dataset format
-    python src/data_prep.py --input data/raw --output data/processed --model xlm-roberta-base
+    make prep
     ```
 
 3.  **Train:**
     ```bash
     # Fine-tune XLM-RoBERTa
-    python -m src.train_flat_ner --model_name xlm-roberta-base --data_dir data/processed --output_dir outputs/xlmr
+    make train
     ```
 
 4.  **Predict/Evaluate:**
     ```bash
     # Generate predictions on the test set
-    python -m src.predict_flat_ner --model_dir outputs/xlmr --split test --out_path preds/test_preds.jsonl
+    make predict
     ```
 
 ## Key Folders
 
 *   `/src` - Core logic for data prep (`data_prep.py`), training (`train_flat_ner.py`), and prediction (`predict_flat_ner.py`).
-*   `/scripts` - Helper scripts for things like deployment and stats, though some are currently out of sync with `src`.
+*   `/scripts` - Helper scripts for things like deployment and stats.
 *   `/data` - Expected location for input (`raw`) and output (`processed`) data.
 
 ## Known Issues
 
-*   **Makefile Broken:** The `makefile` contains several broken targets (`train`, `evaluate`, `eval-test`) that reference non-existent files (like `src/train.py`) or incorrect paths (looking for `scripts/eval_flat.py` when it's actually in `src/`). It also uses a hardcoded Python path (`/opt/anaconda3/bin/python`). Stick to the direct Python commands listed above.
 *   **Env Variables:** No `.env` file is required for local runs, but `scripts/remote_deploy.sh` might expect specific remote environments.
