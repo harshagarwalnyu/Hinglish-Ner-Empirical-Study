@@ -1,0 +1,20 @@
+line-length = 120
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "W"]
+ignore = [
+    "E501", # line length handled by formatter where practical; long strings/tables in NER code
+    "E701", # multiple statements on one line (colon) - pre-existing style in research scripts
+    "E702", # multiple statements on one line (semicolon) - pre-existing style in research scripts
+    "E731", # lambda assignment - used for argparse type= callables
+    "E741", # ambiguous variable name (l/O/I used as short local vars in existing code)
+    "B905", # zip() without strict= - behavior-preserving, not touching without test coverage
+    "E402", # late imports are intentional groupings in data_prep.py/utils.py; reordering out of scope
+    "F841", # unused locals (e.g. validation-only tokenizer load, WIP flags) - not touching NLP logic blind
+    "F811", # regex imported as `re` intentionally shadows stdlib re for extended regex features
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["F401", "F841"]
+"scripts/*" = ["E402"]
