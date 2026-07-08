@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 from collections import Counter
+
 from datasets import load_from_disk
+
 
 def main(path="data/processed"):
     ds = load_from_disk(path)

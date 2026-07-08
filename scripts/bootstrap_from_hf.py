@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
+import json
+import random
+import unicodedata
 from pathlib import Path
-import json, unicodedata, random
-from typing import Any, List, Tuple, Optional
 
-from datasets import load_dataset, Dataset, DatasetDict, ClassLabel
-from datasets.features import Sequence, Value, Features
+from datasets import ClassLabel, Dataset, DatasetDict, load_dataset
+from datasets.features import Sequence
 
 # ---- options ----
 DO_TRANSLIT = True   # Devanagari -> Roman (IAST)
@@ -13,7 +13,7 @@ DO_ASCII    = True   # strip diacritics to ASCII
 
 # ---- transliteration helpers ----
 try:
-    from indic_transliteration.sanscript import transliterate, SCHEMES
+    from indic_transliteration.sanscript import SCHEMES, transliterate
     HAVE_INDIC = True
 except Exception:
     HAVE_INDIC = False
@@ -41,7 +41,7 @@ LABEL_COL_PREF = ["ner_tags", "labels", "BIO", "tags", "Annotated by: Annotator 
 def _maybe_list_of_dicts(val):
     return isinstance(val, list) and val and isinstance(val[0], dict)
 
-def _classlabel_names(ds_split, label_col: str) -> Optional[List[str]]:
+def _classlabel_names(ds_split, label_col: str) -> list[str] | None:
     try:
         feat = ds_split.features[label_col]
         # ner_tags is often Sequence(ClassLabel)
@@ -53,7 +53,7 @@ def _classlabel_names(ds_split, label_col: str) -> Optional[List[str]]:
         pass
     return None
 
-def _extract_tokens_and_tags(ex: dict, ds_split) -> Tuple[Optional[List[str]], Optional[List[str]]]:
+def _extract_tokens_and_tags(ex: dict, ds_split) -> tuple[list[str] | None, list[str] | None]:
     tok_col = next((c for c in TOKEN_COL_PREF if c in ex), None)
     lab_col = next((c for c in LABEL_COL_PREF  if c in ex), None)
     if tok_col is None or lab_col is None:
@@ -62,7 +62,7 @@ def _extract_tokens_and_tags(ex: dict, ds_split) -> Tuple[Optional[List[str]], O
     toks_raw = ex[tok_col]
     labs_raw = ex[lab_col]
     label_names = _classlabel_names(ds_split, lab_col)
-    
+
     # Parse JSON or Python repr strings (COMI-LINGUA format stores dict-lists as Python repr strings with single quotes)
     if isinstance(toks_raw, str):
         try:
@@ -80,7 +80,7 @@ def _extract_tokens_and_tags(ex: dict, ds_split) -> Tuple[Optional[List[str]], O
                     toks_raw = parsed
             except Exception:
                 pass  # leave as string
-                
+
     if isinstance(labs_raw, str):
         try:
             # Try JSON first
@@ -119,7 +119,7 @@ def _extract_tokens_and_tags(ex: dict, ds_split) -> Tuple[Optional[List[str]], O
             if not isinstance(d, dict):
                 return None, None
             w = d.get("word", d.get("token"))
-            if w is None: 
+            if w is None:
                 return None, None
             tokens.append(str(w))
 
@@ -142,7 +142,7 @@ def _extract_tokens_and_tags(ex: dict, ds_split) -> Tuple[Optional[List[str]], O
             return None, None
         return (tokens, tags) if len(tokens) == len(tags) else (None, None)
 
-    # Case C: sentence string + dict-list labels  
+    # Case C: sentence string + dict-list labels
     # (COMI-LINGUA: whole sentence + [{'word': '...', 'entity': '...'}])
     # Extract tokens from dict-list 'word' fields instead of whitespace-splitting sentence
     if isinstance(toks_raw, str) and _maybe_list_of_dicts(labs_raw):
@@ -162,7 +162,7 @@ def _extract_tokens_and_tags(ex: dict, ds_split) -> Tuple[Optional[List[str]], O
             return (tokens, tags)
         return None, None
 
-    # Case D: sentence string + space-separated labels  
+    # Case D: sentence string + space-separated labels
     # (fallback to simple whitespace split)
     if isinstance(toks_raw, str):
         tokens = toks_raw.strip().split()
