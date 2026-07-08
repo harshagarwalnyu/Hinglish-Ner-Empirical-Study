@@ -18,7 +18,7 @@ def main():
     # also collect some example sentences for each confusion
     examples = {}
 
-    with open(args.pred_path, "r", encoding="utf-8") as f:
+    with open(args.pred_path, encoding="utf-8") as f:
         for line in f:
             rec = json.loads(line)
             tokens = rec["tokens"]

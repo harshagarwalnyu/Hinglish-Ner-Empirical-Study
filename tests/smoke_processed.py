@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-import sys, re, unicodedata, collections
+import collections
+import re
+import sys
+import unicodedata
 from pathlib import Path
-from datasets import load_from_disk, DatasetDict
+
+from datasets import DatasetDict, load_from_disk
 from transformers import AutoTokenizer
 
 BIO_RE = re.compile(r"^(O|[BI]-[A-Za-z][A-Za-z0-9_]*)$")

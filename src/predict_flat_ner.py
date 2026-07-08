@@ -1,12 +1,12 @@
 # src/predict_flat_ner.py
-import os
 import argparse
 import json
+import os
 
-from datasets import load_from_disk
-from transformers import AutoTokenizer, AutoModelForTokenClassification
-import torch
 import numpy as np
+import torch
+from datasets import load_from_disk
+from transformers import AutoModelForTokenClassification, AutoTokenizer
 
 LABEL_LIST = ["O", "PER", "ORG", "LOC", "DATE", "TIME", "HASHTAG", "MENTION"]
 ID2LABEL = {i: lbl for i, lbl in enumerate(LABEL_LIST)}

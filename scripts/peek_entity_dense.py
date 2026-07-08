@@ -2,7 +2,8 @@
 #!/usr/bin/env python3
 from datasets import load_from_disk
 
-def non_o_share(tags): 
+
+def non_o_share(tags):
     n=len(tags); return 0 if n==0 else sum(t!="O" for t in tags)/n
 
 def main(path="data/processed", top=10):

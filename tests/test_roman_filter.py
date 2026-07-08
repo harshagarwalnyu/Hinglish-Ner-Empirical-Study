@@ -1,4 +1,5 @@
-from src.data_prep import is_sentence_roman_only, is_sentence_majority_roman
+from src.data_prep import is_sentence_majority_roman, is_sentence_roman_only
+
 
 def test_roman_only():
     assert is_sentence_roman_only(["hello","world"]) is True

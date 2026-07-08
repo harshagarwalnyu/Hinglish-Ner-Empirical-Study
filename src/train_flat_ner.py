@@ -1,19 +1,18 @@
 # src/train_flat_ner.py
-import os
 import argparse
-from dataclasses import dataclass
+import os
 
-from datasets import load_from_disk
-from transformers import (
-    AutoTokenizer,
-    AutoModelForTokenClassification,
-    DataCollatorForTokenClassification,
-    TrainingArguments,
-    Trainer,
-)
 import numpy as np
-from sklearn.metrics import precision_recall_fscore_support, accuracy_score
 import pandas as pd
+from datasets import load_from_disk
+from sklearn.metrics import accuracy_score, precision_recall_fscore_support
+from transformers import (
+    AutoModelForTokenClassification,
+    AutoTokenizer,
+    DataCollatorForTokenClassification,
+    Trainer,
+    TrainingArguments,
+)
 
 LABEL_LIST = ["O", "PER", "ORG", "LOC", "DATE", "TIME", "HASHTAG", "MENTION"]
 LABEL2ID = {lbl: i for i, lbl in enumerate(LABEL_LIST)}

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 
 """
 Data preparation for Hinglish NER (COMI-LINGUA subset).
@@ -19,16 +18,18 @@ Data preparation for Hinglish NER (COMI-LINGUA subset).
 import argparse
 import json
 import random
+
+# put near the other helpers
+import re
 import sys
 import unicodedata
 from pathlib import Path
-from typing import Dict, List, Any
-from datasets import Features, Sequence, Value
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 import regex as re
-from typing import TYPE_CHECKING
-# put near the other helpers
-import re
+from datasets import Features, Sequence, Value
+
 # Devanagari block: U+0900–U+097F
 DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 
@@ -54,8 +55,7 @@ if TYPE_CHECKING:
     from transformers import AutoTokenizer  # type: ignore
     # indic_transliteration is optional at runtime; import for type checking to silence Pylance
     try:
-        from indic_transliteration import sanscript  # type: ignore
-        from indic_transliteration.sanscript import transliterate  # type: ignore
+        pass  # type: ignore
     except Exception:
         pass
 else:
@@ -107,8 +107,8 @@ def clean_tokens_and_tags(tokens, tags):
     return keep_tokens, keep_tags
 
 
-import re, json, ast
-from typing import Any, List, Optional, Tuple
+import ast
+import re
 
 # Canon map (adjust as you like)
 _CANON = {
@@ -119,7 +119,7 @@ _CANON = {
     "MONEY": "MONEY", "PERCENT": "PERCENT",
     "FAC": "FAC", "EVENT": "EVENT",
 }
-def _canon(ent: Optional[str]) -> str:
+def _canon(ent: str | None) -> str:
     if not ent: return "O"
     u = str(ent).upper()
     return "O" if u in {"O","X","NONE"} else _CANON.get(u, u)
@@ -134,7 +134,7 @@ def _safe_json_or_literal(s: str):
     except Exception:
         return None
 
-def _stitch_fragments_to_text(frags: List[str]) -> str:
+def _stitch_fragments_to_text(frags: list[str]) -> str:
     """
     Join fragment strings into one JSON-like text and tidy common issues.
     """
@@ -150,7 +150,7 @@ def _stitch_fragments_to_text(frags: List[str]) -> str:
     # Some data uses single quotes; literal_eval can handle it
     return txt
 
-def _extract_pairs_from_obj(obj: Any) -> Optional[List[Tuple[str, str]]]:
+def _extract_pairs_from_obj(obj: Any) -> list[tuple[str, str]] | None:
     """
     From parsed Python object → list of (word, entity).
     Accepts list[dict] or nested/flat variants.
@@ -173,7 +173,7 @@ def _extract_pairs_from_obj(obj: Any) -> Optional[List[Tuple[str, str]]]:
             continue
     return out or None
 
-def _align_words_to_char_tokens(pairs: List[Tuple[str,str]], char_tokens: List[str]) -> Optional[List[str]]:
+def _align_words_to_char_tokens(pairs: list[tuple[str,str]], char_tokens: list[str]) -> list[str] | None:
     """
     Greedy character concatenation to match each word text, and assign BIO tags over that span.
     """
@@ -198,7 +198,7 @@ def _align_words_to_char_tokens(pairs: List[Tuple[str,str]], char_tokens: List[s
                 tags[j] = "I-" + ent
     return tags
 
-def coerce_ner_tags_aligned_to_chars(raw_tags: Any, char_tokens: List[str]) -> Optional[List[str]]:
+def coerce_ner_tags_aligned_to_chars(raw_tags: Any, char_tokens: list[str]) -> list[str] | None:
     """
     Master coercer: handles list-of-fragments -> stitched text -> parsed list-of-dicts -> BIO over chars.
     Also accepts already-good BIO lists or simple flat entity lists.
@@ -216,7 +216,7 @@ def coerce_ner_tags_aligned_to_chars(raw_tags: Any, char_tokens: List[str]) -> O
         isinstance(x, str) for x in raw_tags
     ):
         # Check if all items look like flat entity names (not BIO prefixed, not fragments)
-        if all(not x.startswith(("[", "{", '"')) and ("'" not in x or x.count("'") <= 2) 
+        if all(not x.startswith(("[", "{", '"')) and ("'" not in x or x.count("'") <= 2)
                for x in raw_tags):
             # Try converting flat entities to BIO
             bio = []
@@ -291,11 +291,11 @@ def to_ascii(text: str) -> str:
 def detect_script_id(word: str) -> int:
     return 1 if DEVANAGARI_RE.search(word or "") else 0
 
-def is_sentence_roman_only(tokens: List[str]) -> bool:
+def is_sentence_roman_only(tokens: list[str]) -> bool:
     return all(not token_has_devanagari(t) for t in tokens)
 
 
-def is_sentence_majority_roman(tokens: List[str]) -> bool:
+def is_sentence_majority_roman(tokens: list[str]) -> bool:
     dev = sum(1 for t in tokens if token_has_devanagari(t))
     return dev < (len(tokens) - dev)
 
@@ -310,7 +310,7 @@ def transliterate_deva_to_roman(token: str) -> str:
         return token
 
 
-def read_jsonl(path: Path) -> List[Dict]:
+def read_jsonl(path: Path) -> list[dict]:
     items = []
     with path.open("r", encoding="utf-8") as f:
         for line in f:
@@ -320,14 +320,14 @@ def read_jsonl(path: Path) -> List[Dict]:
     return items
 
 
-def write_jsonl(path: Path, rows: List[Dict]):
+def write_jsonl(path: Path, rows: list[dict]):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
-def dedupe_examples(rows: List[Dict]) -> List[Dict]:
+def dedupe_examples(rows: list[dict]) -> list[dict]:
     seen = set()
     deduped = []
     for r in rows:
@@ -339,7 +339,7 @@ def dedupe_examples(rows: List[Dict]) -> List[Dict]:
     return deduped
 
 
-def summarize_split(rows: List[Dict]) -> Dict[str, int]:
+def summarize_split(rows: list[dict]) -> dict[str, int]:
     n = len(rows)
     tokens = sum(len(r.get("tokens", [])) for r in rows)
     by_script = {"roman": 0, "devanagari": 0}
@@ -352,7 +352,7 @@ def summarize_split(rows: List[Dict]) -> Dict[str, int]:
     return {"examples": n, "tokens": tokens, **by_script}
 
 
-def load_raw(input_path: Path) -> Dict[str, List[Dict]]:
+def load_raw(input_path: Path) -> dict[str, list[dict]]:
     """
     (A) Single JSONL -> {"_all": rows}
     (B) Dir with train/dev/test jsonl -> {"train": [...], "validation": [...], "test": [...]}
@@ -380,7 +380,7 @@ def load_raw(input_path: Path) -> Dict[str, List[Dict]]:
         return {"_all": rows}
 
 
-def random_splits(rows: List[Dict], train_ratio=0.8, dev_ratio=0.1, seed=42) -> Dict[str, List[Dict]]:
+def random_splits(rows: list[dict], train_ratio=0.8, dev_ratio=0.1, seed=42) -> dict[str, list[dict]]:
     set_seed(seed)
     idx = list(range(len(rows)))
     random.shuffle(idx)
@@ -423,11 +423,11 @@ def normalize_add_script_and_maybe_transliterate(rows, add_script_id: bool, tran
 IGN_TAG = "<IGN>"
 
 def align_labels_with_tokenizer(
-    examples: List[Dict],
+    examples: list[dict],
     tokenizer: AutoTokenizer,
     max_length: int,
     add_script_id: bool,
-) -> List[Dict]:
+) -> list[dict]:
     """
     Tokenize & align labels.
     - ALL label positions are strings: BIO tags or IGN_TAG ("<IGN>").
@@ -450,7 +450,7 @@ def align_labels_with_tokenizer(
         word_ids = enc_raw.word_ids()
         enc = dict(enc_raw)
 
-        aligned_labels: List = []  # mixed str/int: BIO strings or numeric -100 masks
+        aligned_labels: list = []  # mixed str/int: BIO strings or numeric -100 masks
         prev_wid = None
         for wid in word_ids:
             if wid is None:
@@ -537,7 +537,7 @@ def save_datasetdict_and_mirrors(ds: DatasetDict, out_dir: Path):
         write_jsonl(out_dir / f"{split}.jsonl", rows)
 
 
-def write_dataset_card(out_dir: Path, stats: Dict[str, Dict[str, int]], args: argparse.Namespace):
+def write_dataset_card(out_dir: Path, stats: dict[str, dict[str, int]], args: argparse.Namespace):
     card = out_dir / "dataset_card.md"
     with card.open("w", encoding="utf-8") as f:
         f.write("# Dataset Card: Hinglish NER (Processed)\n\n")

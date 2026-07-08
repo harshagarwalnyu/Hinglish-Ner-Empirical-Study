@@ -1,17 +1,16 @@
 # scripts/eval_flat.py
 import argparse
 import json
-from collections import Counter
 
+import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from sklearn.metrics import (
+    accuracy_score,
     classification_report,
     confusion_matrix,
     precision_recall_fscore_support,
-    accuracy_score,
 )
-import matplotlib.pyplot as plt
-import pandas as pd
 
 LABEL_LIST = ["O", "PER", "ORG", "LOC", "DATE", "TIME", "HASHTAG", "MENTION"]
 
@@ -26,7 +25,7 @@ def parse_args():
 def load_preds(path):
     gold_all = []
     pred_all = []
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             rec = json.loads(line)
             gold_all.extend(rec["gold"])
