@@ -28,6 +28,11 @@ jobs:
           python-version: "3.11"
       - name: Install light test dependencies
         # CPU-only, no torch/model training in CI - keeps the pipeline fast.
-        run: pip install pytest transformers datasets regex numpy
-      - name: Run unit tests
-        run: pytest -q tests/test_roman_filter.py tests/test_alignment.py
+        run: pip install pytest pytest-cov transformers datasets regex numpy
+      # Reported, not gated. CI runs two of the three test modules against
+      # seven src modules, so the number will start low by construction --
+      # that is the point of measuring it before choosing a floor.
+      - name: Run unit tests with coverage
+        run: >-
+          pytest -q tests/test_roman_filter.py tests/test_alignment.py
+          --cov=src --cov-report=term-missing
